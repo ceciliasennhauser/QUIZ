@@ -1,0 +1,368 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); }
+.game-wrap { padding: 1.5rem 0; max-width: 660px; }
+.screen { display: none; }
+.screen.active { display: block; }
+
+.score-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; font-size: 13px; color: var(--color-text-secondary); }
+.progress-track { flex: 1; height: 6px; background: var(--color-border-tertiary); border-radius: 3px; margin: 0 12px; }
+.progress-fill { height: 6px; border-radius: 3px; background: #1D9E75; transition: width 0.3s; }
+
+.question-type { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.08em; color: var(--color-text-secondary); margin-bottom: 8px; }
+.question-text { font-size: 17px; font-weight: 500; color: var(--color-text-primary); line-height: 1.5; margin-bottom: 1.5rem; }
+
+.options { display: flex; flex-direction: column; gap: 10px; }
+.opt { padding: 12px 16px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); cursor: pointer; font-size: 14px; color: var(--color-text-primary); background: var(--color-background-primary); text-align: left; transition: background 0.15s, border-color 0.15s; }
+.opt:hover:not(:disabled) { background: var(--color-background-secondary); border-color: var(--color-border-primary); }
+.opt.correct { background: #EAF3DE; border-color: #639922; color: #27500A; }
+.opt.wrong { background: #FCEBEB; border-color: #A32D2D; color: #501313; }
+.opt:disabled { cursor: default; }
+
+.feedback { margin-top: 1rem; padding: 12px 16px; border-radius: var(--border-radius-md); font-size: 14px; line-height: 1.5; display: none; }
+.feedback.show { display: block; }
+.feedback.correct { background: #EAF3DE; color: #27500A; border: 0.5px solid #639922; }
+.feedback.wrong { background: #FCEBEB; color: #501313; border: 0.5px solid #A32D2D; }
+
+.next-btn { margin-top: 1.25rem; padding: 10px 20px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); color: var(--color-text-primary); font-size: 14px; cursor: pointer; display: none; }
+.next-btn.show { display: inline-block; }
+.next-btn:hover { background: var(--color-background-secondary); }
+
+.tf-options { display: flex; gap: 12px; }
+.tf-opt { flex: 1; padding: 14px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); cursor: pointer; font-size: 15px; font-weight: 500; background: var(--color-background-primary); color: var(--color-text-primary); transition: background 0.15s; }
+.tf-opt:hover:not(:disabled) { background: var(--color-background-secondary); }
+.tf-opt.correct { background: #EAF3DE; border-color: #639922; color: #27500A; }
+.tf-opt.wrong { background: #FCEBEB; border-color: #A32D2D; color: #501313; }
+
+.fill-input { width: 100%; padding: 10px 14px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); font-size: 14px; color: var(--color-text-primary); background: var(--color-background-primary); margin-bottom: 10px; }
+.fill-input:focus { outline: none; border-color: #1D9E75; box-shadow: 0 0 0 2px #9FE1CB44; }
+.submit-btn { padding: 10px 20px; border-radius: var(--border-radius-md); border: 0.5px solid #1D9E75; background: #E1F5EE; color: #085041; font-size: 14px; cursor: pointer; }
+.submit-btn:hover { background: #9FE1CB; }
+
+.results-card { background: var(--color-background-secondary); border-radius: var(--border-radius-lg); padding: 2rem; text-align: center; }
+.big-score { font-size: 56px; font-weight: 500; color: #1D9E75; line-height: 1; margin-bottom: 8px; }
+.score-label { font-size: 15px; color: var(--color-text-secondary); margin-bottom: 1.5rem; }
+.result-msg { font-size: 16px; color: var(--color-text-primary); margin-bottom: 1.5rem; }
+.stats { display: flex; gap: 16px; justify-content: center; margin-bottom: 2rem; }
+.stat { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 12px 20px; text-align: center; }
+.stat-num { font-size: 22px; font-weight: 500; }
+.stat-label { font-size: 12px; color: var(--color-text-secondary); margin-top: 2px; }
+.restart-btn { padding: 10px 28px; border-radius: var(--border-radius-md); border: 0.5px solid #1D9E75; background: #E1F5EE; color: #085041; font-size: 14px; cursor: pointer; }
+.restart-btn:hover { background: #9FE1CB; }
+
+.start-screen { text-align: center; padding: 2rem 0; }
+.start-screen h2 { font-size: 22px; font-weight: 500; margin-bottom: 8px; color: var(--color-text-primary); }
+.start-screen p { font-size: 14px; color: var(--color-text-secondary); margin-bottom: 1.5rem; line-height: 1.6; }
+.mode-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 1.5rem; }
+.mode-card { padding: 16px 12px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-lg); cursor: pointer; background: var(--color-background-primary); }
+.mode-card:hover { background: var(--color-background-secondary); border-color: #1D9E75; }
+.mode-card i { font-size: 24px; color: #1D9E75; margin-bottom: 8px; }
+.mode-card .mode-name { font-size: 13px; font-weight: 500; color: var(--color-text-primary); }
+.mode-card .mode-desc { font-size: 11px; color: var(--color-text-secondary); margin-top: 4px; }
+.start-btn { padding: 12px 32px; border-radius: var(--border-radius-md); border: 0.5px solid #1D9E75; background: #E1F5EE; color: #085041; font-size: 15px; cursor: pointer; font-weight: 500; }
+.start-btn:hover { background: #9FE1CB; }
+.chapter-badge { display: inline-block; padding: 4px 12px; border-radius: var(--border-radius-md); font-size: 11px; font-weight: 500; margin: 0 4px 1rem; }
+.ch22 { background: #E6F1FB; color: #0C447C; }
+.ch23 { background: #EAF3DE; color: #27500A; }
+</style>
+
+<div class="game-wrap">
+  <div class="screen active" id="start-screen">
+    <div class="start-screen">
+      <h2>Business Finance Quiz</h2>
+      <p>Test your knowledge of Chapters 22 &amp; 23.<br>
+        <span class="chapter-badge ch22">Ch.22 Needs &amp; Sources</span>
+        <span class="chapter-badge ch23">Ch.23 Cash Flow</span>
+      </p>
+      <div class="mode-grid">
+        <div class="mode-card" onclick="startGame('quick')">
+          <i class="ti ti-bolt" aria-hidden="true"></i>
+          <div class="mode-name">Quick</div>
+          <div class="mode-desc">10 questions</div>
+        </div>
+        <div class="mode-card" onclick="startGame('full')">
+          <i class="ti ti-list-check" aria-hidden="true"></i>
+          <div class="mode-name">Full</div>
+          <div class="mode-desc">20 questions</div>
+        </div>
+        <div class="mode-card" onclick="startGame('definitions')">
+          <i class="ti ti-book" aria-hidden="true"></i>
+          <div class="mode-name">Definitions</div>
+          <div class="mode-desc">Key terms only</div>
+        </div>
+      </div>
+      <p style="font-size:12px; color: var(--color-text-secondary);">Multiple choice, true/false &amp; fill-in-the-blank</p>
+    </div>
+  </div>
+
+  <div class="screen" id="quiz-screen">
+    <div class="score-bar">
+      <span id="q-counter">1 / 10</span>
+      <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+      <span id="score-display">Score: 0</span>
+    </div>
+    <div class="question-type" id="q-type"></div>
+    <div class="question-text" id="q-text"></div>
+    <div id="q-body"></div>
+    <div class="feedback" id="feedback"></div>
+    <button class="next-btn" id="next-btn" onclick="nextQuestion()">Next →</button>
+  </div>
+
+  <div class="screen" id="result-screen">
+    <div class="results-card">
+      <div class="big-score" id="final-score">0</div>
+      <div class="score-label" id="score-label">out of 10</div>
+      <div class="result-msg" id="result-msg"></div>
+      <div class="stats">
+        <div class="stat"><div class="stat-num" id="stat-correct" style="color:#639922">0</div><div class="stat-label">Correct</div></div>
+        <div class="stat"><div class="stat-num" id="stat-wrong" style="color:#A32D2D">0</div><div class="stat-label">Wrong</div></div>
+        <div class="stat"><div class="stat-num" id="stat-pct">0%</div><div class="stat-label">Score</div></div>
+      </div>
+      <button class="restart-btn" onclick="goHome()">Play again</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const ALL_QUESTIONS = [
+  { ch:22, type:'mc', q:'What is the term for the finance a new business needs before it can begin trading?', opts:['Working capital','Start-up capital','Revenue expenditure','Retained profit'], ans:1, exp:'Start-up capital is the finance needed to pay for essential fixed and current assets before the business can begin trading.' },
+  { ch:22, type:'mc', q:'Which of the following is an example of CAPITAL expenditure?', opts:['Paying wages','Buying electricity','Purchasing a new delivery van','Paying rent'], ans:2, exp:'Capital expenditure is money spent on non-current (fixed) assets lasting more than one year — like a delivery van.' },
+  { ch:22, type:'mc', q:'Retained profit is classified as which type of finance?', opts:['External long-term','External short-term','Internal','Government grant'], ans:2, exp:'Retained profit comes from within the business — it is a key internal source of finance.' },
+  { ch:22, type:'mc', q:'Which source of external finance is ONLY available to limited companies?', opts:['Bank loans','Trade credit','Issue of shares','Factoring of debts'], ans:2, exp:'Only limited companies can raise capital by issuing shares. Sole traders and partnerships cannot do this.' },
+  { ch:22, type:'mc', q:'A debt factor buys a business\'s debts and pays roughly what percentage upfront?', opts:['50%','75%','90%','100%'], ans:2, exp:'A debt factor typically pays around 90% of the debt value immediately, keeping 10% as profit when it collects the full debt.' },
+  { ch:22, type:'mc', q:'Crowdfunding platforms such as Kickstarter charge fees in which way?', opts:['A flat monthly subscription','A percentage of the amount raised','A fee per backer','Nothing at all'], ans:1, exp:'Crowdfunding platforms charge no upfront fee. They take a percentage of the total amount raised if the goal is met.' },
+  { ch:22, type:'mc', q:'A business is described as "highly geared" when long-term loans make up more than what proportion of total capital?', opts:['25%','50%','75%','100%'], ans:1, exp:'A gearing above 50% means more than half the capital comes from long-term debt — this is considered high risk.' },
+  { ch:22, type:'mc', q:'Which institution is famous for pioneering micro-finance loans in Bangladesh?', opts:['World Bank','IMF','Grameen Bank','Citi Bank'], ans:2, exp:'The Grameen Bank in Bangladesh is the most famous micro-finance institution, providing small loans to poor entrepreneurs.' },
+  { ch:22, type:'mc', q:'Trade credit is best described as:', opts:['A bank overdraft','Delaying payment to suppliers as a short-term finance source','Selling debtors\' invoices','A government subsidy'], ans:1, exp:'Trade credit means a business delays paying its suppliers, effectively getting an interest-free short-term loan.' },
+  { ch:22, type:'mc', q:'Which of these is a DISADVANTAGE of using a bank loan?', opts:['Interest must be paid','The loan arrives quickly','It can be for varying time periods','Large firms get lower interest rates'], ans:0, exp:'A key disadvantage is that interest must be paid and the loan must eventually be repaid — increasing the firm\'s debt.' },
+  { ch:22, type:'tf', q:'Hire purchase allows a business to use an asset without ever having to purchase it outright.', ans:false, exp:'False. Hire purchase involves monthly payments to own the asset eventually. LEASING allows use without ownership — hire purchase is about buying over time.' },
+  { ch:22, type:'tf', q:'Sole traders and partnerships can raise finance by issuing debentures.', ans:false, exp:'False. Debentures are long-term loan certificates that can only be issued by limited companies.' },
+  { ch:22, type:'tf', q:'Crowdfunding is suitable for raising very small amounts, such as $500.', ans:false, exp:'False. Crowdfunding is not suitable for very small sums — the effort of reaching global investors is not worthwhile for just a few hundred dollars.' },
+  { ch:22, type:'tf', q:'Micro-finance institutions lend to people who are typically turned away by traditional commercial banks.', ans:true, exp:'True. Traditional banks avoid lending to the poor because loans are too small to be profitable and borrowers have no collateral.' },
+  { ch:22, type:'tf', q:'Government grants usually have to be repaid with interest.', ans:false, exp:'False. Government grants do not usually have to be repaid, but they often come with conditions such as locating in a specific area.' },
+  { ch:22, type:'fill', q:'___ expenditure is money spent on day-to-day running costs such as wages and rent, NOT on long-term assets.', ans:'revenue', exp:'Revenue expenditure covers everyday costs that do not result in the purchase of a long-term asset.' },
+  { ch:22, type:'fill', q:'When a business borrows so much that long-term loans represent over 50% of its capital, it is said to be highly ___.', ans:'geared', exp:'Gearing measures the proportion of capital from long-term debt. Over 50% = highly geared = high risk.' },
+  { ch:22, type:'fill', q:'___ profit is the profit kept in the business after owners have taken their share — it is a key internal source of finance.', ans:'retained', exp:'Retained profit is reinvested back into the business. It does not have to be repaid and no interest is charged.' },
+
+  { ch:23, type:'mc', q:'Which of the following is a cash INFLOW for a business?', opts:['Paying wages','Buying raw materials','Receiving payment from debtors','Repaying a bank loan'], ans:2, exp:'Cash inflows are money received. Debtors paying their bills brings cash INTO the business.' },
+  { ch:23, type:'mc', q:'Net cash flow is calculated as:', opts:['Opening balance + Closing balance','Total inflows − Total outflows','Gross profit − Expenses','Revenue − Cost of sales'], ans:1, exp:'Net cash flow = Total cash inflows − Total cash outflows. It shows whether more cash came in or went out in that period.' },
+  { ch:23, type:'mc', q:'A business made a gross profit of $25,000 in June but only received $15,000 cash. What most likely explains this?', opts:['The business made a loss','Some sales were made on credit','Wages were too high','The business had a bank overdraft'], ans:1, exp:'Selling on credit means revenue is recorded but cash is not yet received. Profit and cash flow are different — this is a classic exam point.' },
+  { ch:23, type:'mc', q:'Which of the following is NOT a way to solve a short-term cash flow problem?', opts:['Ask debtors to pay more quickly','Delay payments to suppliers','Issue new debentures','Take out a short-term bank loan'], ans:2, exp:'Issuing debentures is a long-term source of finance used for major investment — not a short-term cash flow fix.' },
+  { ch:23, type:'mc', q:'What is the formula for working capital?', opts:['Fixed assets − Long-term liabilities','Current assets − Current liabilities','Net profit − Tax','Revenue − Cost of sales'], ans:1, exp:'Working capital = Current assets − Current liabilities. It measures the short-term financial health of the business.' },
+  { ch:23, type:'mc', q:'A cash flow forecast is MOST useful for a new business because:', opts:['It shows last year\'s profit','Banks usually require it before granting a loan','It replaces the need for a business plan','It calculates the gearing ratio'], ans:1, exp:'Banks almost always require a cash flow forecast before lending, especially to new businesses with no trading history.' },
+  { ch:23, type:'mc', q:'Which term describes a business that expands too quickly and uses cash to hold excessive inventories?', opts:['Insolvency','Overtrading','Depreciation','Factoring'], ans:1, exp:'Overtrading means a business expands too fast, tying up cash in high inventory levels and running out of working capital.' },
+  { ch:23, type:'mc', q:'If a business delays paying its creditors to improve cash flow, which risk does it face?', opts:['Higher corporation tax','Suppliers may refuse to deliver future goods','The bank may recall its overdraft','Shareholders may sell their shares'], ans:1, exp:'If a business consistently delays supplier payments, the supplier may refuse to supply — which can halt production.' },
+  { ch:23, type:'tf', q:'A business that is making a profit can never run out of cash.', ans:false, exp:'False! A profitable business CAN run out of cash — for example by offering too much trade credit to customers or buying too many fixed assets at once. This is called insolvency.' },
+  { ch:23, type:'tf', q:'The closing bank balance of one month becomes the opening bank balance of the following month.', ans:true, exp:'True. In a cash flow forecast, each month\'s closing balance rolls forward to become the opening balance for the next month.' },
+  { ch:23, type:'tf', q:'An overdraft is a flexible form of borrowing because interest is only paid on the amount overdrawn.', ans:true, exp:'True. An overdraft is flexible — the amount varies with the business\'s needs and interest only accrues on the overdrawn portion.' },
+  { ch:23, type:'tf', q:'A very high cash balance is always a good sign for a business.', ans:false, exp:'False. Too much cash in a bank account means capital is sitting idle — it could be better used to repay loans, buy equipment, or generate returns elsewhere.' },
+  { ch:23, type:'fill', q:'Working capital is also known as net ___ assets.', ans:'current', exp:'Working capital = Current assets − Current liabilities. It is therefore also called net current assets.' },
+  { ch:23, type:'fill', q:'When a business cannot pay its short-term debts and is forced to stop trading, it is said to be ___.', ans:'insolvent', exp:'Insolvency occurs when a business cannot pay its debts. Creditors may force it into liquidation (selling assets to pay debts).' },
+  { ch:23, type:'fill', q:'A cash flow ___ estimates future monthly cash inflows and outflows to show the expected bank balance at the end of each month.', ans:'forecast', exp:'A cash flow forecast is a planning tool. Banks require it before lending, and managers use it to identify and prepare for cash shortages.' },
+
+  { ch:22, type:'mc', q:'Which of the following best describes "sale and leaseback"?', opts:['Selling shares to raise capital','Selling a fixed asset and then leasing it back from the buyer','Factoring debts to a specialist agency','Taking a bank overdraft'], ans:1, exp:'Sale and leaseback: the business sells an asset for immediate cash, then pays a leasing company to continue using it.' },
+  { ch:22, type:'tf', q:'A rights issue allows EXISTING shareholders to buy new shares in proportion to their current holding.', ans:true, exp:'True. A rights issue gives existing shareholders first right to buy new shares — it avoids changing the balance of ownership.' },
+  { ch:23, type:'mc', q:'Which item would appear as a cash OUTFLOW in a cash flow forecast?', opts:['A debtor paying their invoice','Sale of surplus machinery','Payment of wages','A bank loan received'], ans:2, exp:'Paying wages is a cash outflow — money leaving the business. The other three are cash inflows.' },
+  { ch:23, type:'tf', q:'Profit and cash flow always change by the same amount in the same period.', ans:false, exp:'False. Profit and cash flow are very different. Selling on credit increases profit but not cash. Buying fixed assets reduces cash but not (directly) profit.' },
+];
+
+const DEFS_QUESTIONS = [
+  { ch:22, type:'mc', q:'Which definition matches "start-up capital"?', opts:['Profit kept in the business after owners are paid','Finance needed before a new business can begin trading','Money borrowed from a bank on a short-term basis','Cash raised by selling surplus assets'], ans:1, exp:'Start-up capital = finance needed to pay for essential fixed and current assets before trading begins.' },
+  { ch:22, type:'mc', q:'Which definition matches "working capital"?', opts:['Total long-term capital invested in the business','Money spent on fixed assets','The finance needed to pay day-to-day costs','Profit after tax and dividends'], ans:2, exp:'Working capital = Current assets − Current liabilities. It funds the daily running of the business.' },
+  { ch:22, type:'mc', q:'Which definition matches "micro-finance"?', opts:['Large loans offered by commercial banks','Providing small financial services to poor people not served by traditional banks','Finance raised through the stock exchange','Short-term overdraft provided by a high street bank'], ans:1, exp:'Micro-finance provides small loans and financial services to entrepreneurs in developing countries who are excluded from traditional banking.' },
+  { ch:22, type:'mc', q:'Which definition matches "capital expenditure"?', opts:['Day-to-day spending on wages and rent','Money raised by selling new shares','Money spent on non-current assets lasting more than one year','Borrowing from a debt factor'], ans:2, exp:'Capital expenditure = money spent on fixed assets (buildings, machinery) that last more than one year.' },
+  { ch:22, type:'mc', q:'Which definition matches "crowdfunding"?', opts:['A government subsidy for new businesses','Raising money from many people who each contribute a small amount, typically via the internet','A loan certificate issued by a limited company','A flexible short-term bank borrowing facility'], ans:1, exp:'Crowdfunding raises capital from many small investors online, typically through platforms like Kickstarter.' },
+  { ch:23, type:'mc', q:'Which definition matches "cash flow forecast"?', opts:['A record of last year\'s profits','An estimate of future cash inflows and outflows, showing the expected balance each month','A statement of all assets and liabilities','A calculation of gross profit margin'], ans:1, exp:'A cash flow forecast is forward-looking — it estimates future monthly inflows and outflows and the resulting balance.' },
+  { ch:23, type:'mc', q:'Which definition matches "net cash flow"?', opts:['Total cash received during the year','Profit after all costs','The difference each month between cash inflows and cash outflows','The closing bank balance'], ans:2, exp:'Net cash flow = Total inflows − Total outflows for the period. It may be positive or negative.' },
+  { ch:23, type:'mc', q:'Which definition matches "insolvency"?', opts:['Making a loss on trading','A business that cannot pay its short-term debts and may be forced to stop trading','Having more liabilities than assets','Earning a lower profit margin than last year'], ans:1, exp:'Insolvency occurs when a business cannot pay its debts. Creditors may force it to liquidate (sell assets to repay debts).' },
+  { ch:23, type:'mc', q:'Which definition matches "overtrading"?', opts:['Selling goods at too high a price','Expanding too rapidly and tying up cash in excessive inventory levels','Having too many employees','Making more profit than expected'], ans:1, exp:'Overtrading = expanding too fast and running out of working capital because too much cash is tied up in inventory.' },
+  { ch:22, type:'mc', q:'Which definition matches "internal finance"?', opts:['Finance from a bank loan','Finance from the government','Finance obtained from within the business itself','Finance from selling new shares'], ans:2, exp:'Internal finance comes from inside the business — retained profit, sale of assets, reducing inventory, or owners\' savings.' },
+];
+
+let questions = [];
+let current = 0;
+let score = 0;
+let wrong = 0;
+let answered = false;
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function startGame(mode) {
+  score = 0; wrong = 0; current = 0;
+  if (mode === 'definitions') {
+    questions = shuffle([...DEFS_QUESTIONS]).slice(0, 10);
+  } else if (mode === 'quick') {
+    questions = shuffle([...ALL_QUESTIONS]).slice(0, 10);
+  } else {
+    questions = shuffle([...ALL_QUESTIONS]).slice(0, 20);
+  }
+  showScreen('quiz-screen');
+  renderQuestion();
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function renderQuestion() {
+  answered = false;
+  const q = questions[current];
+  const total = questions.length;
+  document.getElementById('q-counter').textContent = (current+1) + ' / ' + total;
+  document.getElementById('score-display').textContent = 'Score: ' + score;
+  document.getElementById('progress-fill').style.width = Math.round((current / total) * 100) + '%';
+  document.getElementById('q-type').textContent = q.ch === 22 ? 'Ch.22 — Needs & Sources' : 'Ch.23 — Cash Flow';
+  document.getElementById('q-text').textContent = q.q;
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('next-btn').className = 'next-btn';
+
+  const body = document.getElementById('q-body');
+  body.innerHTML = '';
+
+  if (q.type === 'mc') {
+    const div = document.createElement('div');
+    div.className = 'options';
+    q.opts.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'opt';
+      btn.textContent = opt;
+      btn.onclick = () => handleMC(i, q.ans, btn, div, q.exp);
+      div.appendChild(btn);
+    });
+    body.appendChild(div);
+  } else if (q.type === 'tf') {
+    const div = document.createElement('div');
+    div.className = 'tf-options';
+    ['True', 'False'].forEach((label, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'tf-opt';
+      btn.textContent = label;
+      btn.style.textAlign = 'center';
+      const selected = (i === 0);
+      btn.onclick = () => handleTF(selected, q.ans, div, q.exp);
+      div.appendChild(btn);
+    });
+    body.appendChild(div);
+  } else if (q.type === 'fill') {
+    const inp = document.createElement('input');
+    inp.type = 'text';
+    inp.className = 'fill-input';
+    inp.placeholder = 'Type your answer...';
+    inp.onkeydown = (e) => { if (e.key === 'Enter') submitFill(inp, q.ans, q.exp); };
+    const btn = document.createElement('button');
+    btn.className = 'submit-btn';
+    btn.textContent = 'Check answer';
+    btn.onclick = () => submitFill(inp, q.ans, q.exp);
+    body.appendChild(inp);
+    body.appendChild(btn);
+    setTimeout(() => inp.focus(), 50);
+  }
+}
+
+function handleMC(selected, correct, btn, container, exp) {
+  if (answered) return;
+  answered = true;
+  const btns = container.querySelectorAll('.opt');
+  btns.forEach((b, i) => {
+    b.disabled = true;
+    if (i === correct) b.classList.add('correct');
+  });
+  if (selected === correct) {
+    score++;
+    showFeedback(true, '✓ Correct! ' + exp);
+  } else {
+    btn.classList.add('wrong');
+    wrong++;
+    showFeedback(false, '✗ Not quite. ' + exp);
+  }
+  document.getElementById('score-display').textContent = 'Score: ' + score;
+  document.getElementById('next-btn').className = 'next-btn show';
+}
+
+function handleTF(selected, correct, container, exp) {
+  if (answered) return;
+  answered = true;
+  const btns = container.querySelectorAll('.tf-opt');
+  btns.forEach(b => b.disabled = true);
+  const isCorrect = (selected === correct);
+  if (isCorrect) {
+    score++;
+    btns[correct ? 0 : 1].classList.add('correct');
+    showFeedback(true, '✓ Correct! ' + exp);
+  } else {
+    btns[selected ? 0 : 1].classList.add('wrong');
+    btns[correct ? 0 : 1].classList.add('correct');
+    wrong++;
+    showFeedback(false, '✗ Not quite. ' + exp);
+  }
+  document.getElementById('score-display').textContent = 'Score: ' + score;
+  document.getElementById('next-btn').className = 'next-btn show';
+}
+
+function submitFill(inp, correct, exp) {
+  if (answered) return;
+  const val = inp.value.trim().toLowerCase();
+  const correctLower = correct.toLowerCase();
+  answered = true;
+  inp.disabled = true;
+  document.querySelector('.submit-btn').disabled = true;
+  if (val === correctLower || val.includes(correctLower) || correctLower.includes(val) && val.length > 2) {
+    score++;
+    inp.style.borderColor = '#639922';
+    inp.style.background = '#EAF3DE';
+    showFeedback(true, '✓ Correct! The answer is "' + correct + '". ' + exp);
+  } else {
+    inp.style.borderColor = '#A32D2D';
+    inp.style.background = '#FCEBEB';
+    wrong++;
+    showFeedback(false, '✗ The correct answer is "' + correct + '". ' + exp);
+  }
+  document.getElementById('score-display').textContent = 'Score: ' + score;
+  document.getElementById('next-btn').className = 'next-btn show';
+}
+
+function showFeedback(correct, text) {
+  const fb = document.getElementById('feedback');
+  fb.textContent = text;
+  fb.className = 'feedback show ' + (correct ? 'correct' : 'wrong');
+}
+
+function nextQuestion() {
+  current++;
+  if (current >= questions.length) {
+    showResults();
+  } else {
+    renderQuestion();
+  }
+}
+
+function showResults() {
+  showScreen('result-screen');
+  const total = questions.length;
+  const pct = Math.round((score / total) * 100);
+  document.getElementById('final-score').textContent = score;
+  document.getElementById('score-label').textContent = 'out of ' + total;
+  document.getElementById('stat-correct').textContent = score;
+  document.getElementById('stat-wrong').textContent = wrong;
+  document.getElementById('stat-pct').textContent = pct + '%';
+  let msg = '';
+  if (pct >= 90) msg = 'Outstanding! You have a strong command of business finance. 🎯';
+  else if (pct >= 70) msg = 'Great work! Review any definitions you missed and you\'ll ace the exam.';
+  else if (pct >= 50) msg = 'Good effort. Focus on cash flow forecasting and sources of finance.';
+  else msg = 'Keep going — re-read Chapters 22 & 23 and try again!';
+  document.getElementById('result-msg').textContent = msg;
+}
+
+function goHome() {
+  showScreen('start-screen');
+}
+</script>
